@@ -7,11 +7,17 @@ An API hook for [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadv
 /package install https://github.com/AlexStavrev/advancement-api
 ```
 
+### Dependencies
+* [skript-reflect](https://github.com/SkriptLang/skript-reflect)
+* [oopsk](https://github.com/sovdeeth/oopsk)
+* [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadvancementapi)
+
 ### Tested On
-Server Version: 26.1.2-72-1a6b910 (MC: 26.1.2)
-Skript Version: 2.15.3
-[skript-reflect](https://github.com/SkriptLang/skript-reflect): v2.6.3
-[oopsk](https://github.com/sovdeeth/oopsk): v1.0-beta2
+
+Server Version: 26.1.2-72-1a6b910 (MC: 26.1.2) \
+Skript Version: 2.15.3 \
+[skript-reflect](https://github.com/SkriptLang/skript-reflect): v2.6.3 \
+[oopsk](https://github.com/sovdeeth/oopsk): v1.0-beta2 \
 [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadvancementapi): 2.8.0
 
 ## Features
