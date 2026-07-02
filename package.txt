@@ -1,0 +1,4 @@
+name: advancement-api
+version: 0.0.1
+description: An UltimateAdvancementAPI hook
+requires: Skript >= 2.15, skript-reflect >= 2.6, oopsk >= 1.0-beta2

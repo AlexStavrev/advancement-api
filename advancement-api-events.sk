@@ -1,0 +1,98 @@
+import:
+    com.fren_gor.ultimateAdvancementAPI.events.advancement.AdvancementProgressionUpdateEvent
+    # com.fren_gor.ultimateAdvancementAPI.events.advancement.AdvancementGrantEvent
+    com.fren_gor.ultimateAdvancementAPI.events.PlayerLoadingCompletedEvent
+    com.fren_gor.ultimateAdvancementAPI.events.PlayerLoadingFailedEvent
+
+# -----------------------
+# Advancement Grant Event
+# -----------------------
+expression event-advancement-id:
+    return type: string
+    usable in:
+        # custom event "advancementGrantEvent"
+        custom event "advancementProgressionUpdateEvent"
+    get:
+        return (event.getData("advancement-id"))
+
+# event "advancementGrantEvent":
+#     patterns: 
+#         [uaapi] advancement grant
+#     event-values: player
+
+# on AdvancementGrantEvent: # New event in 3.0.0-beta2
+#     set {_advancement} to event.getAdvancement()
+#     set {_data::advancement-id} to {_advancement}.getKey().toString()
+#     set {_values::player} to event.getAdvancementCompleter()
+
+#     call (custom event "advancementGrantEvent" with {_values::*} and data {_data::*})
+
+# ------------------------
+# Progression Update Event
+# ------------------------
+expression event-progression:
+    return type: integer
+    usable in:
+        custom event "advancementProgressionUpdateEvent"
+    get:
+        return (event.getData("progression"))
+
+expression event-past-progression:
+    return type: integer
+    usable in:
+        custom event "advancementProgressionUpdateEvent"
+    get:
+        return (event.getData("past-progression"))
+
+event "advancementProgressionUpdateEvent":
+    patterns: 
+        [uaapi] advancement progression update
+    event-values: player
+
+on AdvancementProgressionUpdateEvent:
+    set {_uuid} to (event.team.getAMember())
+    set {_player} to offlineplayer("%{_uuid}%", false)
+    {_player} is set
+
+    set {_advancement} to (event.getAdvancement())
+    set {_data::advancement-id} to ({_advancement}.getKey().toString())
+    set {_data::progression} to (event.getNewProgression())
+    set {_data::past-progression} to (event.getOldProgression())
+    set {_values::player} to {_player}
+
+    call event (a new custom event "advancementProgressionUpdateEvent" with {_values::*} and with data {_data::*})
+
+# -----------------
+# Player Load Event
+# -----------------
+expression event-loaded-successfully:
+    return type: boolean
+    usable in:
+        custom event "advancementPlayerDataLoadEvent"
+    get:
+        return (event.getData("loaded-successfully"))
+
+expression event-error:
+    return type: string
+    usable in:
+        custom event "advancementPlayerDataLoadEvent"
+    get:
+        return (event.getData("error"))
+
+event "advancementPlayerDataLoadEvent":
+    patterns: 
+        [uaapi] advancement player data load
+    event-values: player
+
+on PlayerLoadingCompletedEvent:
+    set {_data::loaded-successfully} to true
+    set {_values::player} to player
+
+    call event (a new custom event "advancementPlayerDataLoadEvent" with {_values::*} and with data {_data::*})
+
+on PlayerLoadingFailedEvent:
+    set {_data::loaded-successfully} to false
+    set {_data::error} to (event.getCause().toString())
+    set {_values::player} to player
+
+    call event (a new custom event "advancementPlayerDataLoadEvent" with {_values::*} and with data {_data::*})

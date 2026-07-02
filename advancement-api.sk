@@ -1,0 +1,205 @@
+import:
+    com.fren_gor.ultimateAdvancementAPI.events.advancement.AdvancementProgressionUpdateEvent
+    com.fren_gor.ultimateAdvancementAPI.advancement.display.AdvancementDisplay
+    com.fren_gor.ultimateAdvancementAPI.advancement.BaseAdvancement
+    com.fren_gor.ultimateAdvancementAPI.advancement.RootAdvancement
+    com.fren_gor.ultimateAdvancementAPI.UltimateAdvancementAPI
+    com.fren_gor.ultimateAdvancementAPI.util.Versions
+    java.util.HashSet
+    java.util.Set
+
+# Initialize variables and handle automatic loading of the tabs on player join.
+on init:
+    set {-uaapi::api} to (UltimateAdvancementAPI.getInstance((instance of plugin "Skript")))
+    set {-uaapi::frames} to (AdvancementFrame struct instance)
+
+on join:
+    uaapi_update_tabs(player)
+
+# ------------
+# Version Util
+# ------------
+
+# Gets the version of the UltimateAdvancementAPI.
+local function uaapi_get_version() :: string:
+    return Versions.getApiVersion()
+
+# Checks if the current version of the UltimateAdvancementAPI is above the specified version.
+local function is_above_version(major: number, minor: number, patch: number, or_equal: boolean) :: boolean:
+    set {_currentVersion::*} to (uaapi_get_version() parsed as "%number%.%number%.%number%%string%")
+
+    set {_current_val} to (({_currentVersion::1} * 10000) + ({_currentVersion::2} * 100) + {_currentVersion::3})
+    set {_target_val} to (({_major} * 10000) + ({_minor} * 100) + {_patch})
+
+    if {_current_val} > {_target_val}:
+        return true
+    else if all:
+        {_or_equal} is true
+        {_current_val} = {_target_val}
+    then:
+        return true
+    return false
+
+# ------------------------
+# Advancement Registration
+# ------------------------
+
+# Builds an AdvancementDisplay instance from a struct.
+local function uaapi_build_display(display: AdvancementDisplay struct) :: object:
+    set {_description} to [({_display}->description split at nl) as string]
+    set {_display} to (new AdvancementDisplay(({_display}->icon), {_display}->title, ({_display}->frame), ({_display}->showToast), ({_display}->announceToChat), ({_display}->x), ({_display}->y), {_description}))
+    return {_display}
+
+# Builds a RootAdvancement instance from a struct.
+local function uaapi_build_root(root: AdvancementRoot struct, advancementTab: object) :: object:
+    set {_rootDisplay} to uaapi_build_display({_root}->display)
+    return (new RootAdvancement({_advancementTab}, ({_root}->id), {_rootDisplay}, ({_root}->texture), ({_root}->max_progress)))
+
+# Builds a BaseAdvancement instance from a struct.
+local function uaapi_build_advancement(advancement: AdvancementStruct struct, parent: object) :: object:
+    set {_display} to uaapi_build_display({_advancement}->display)
+    return (new BaseAdvancement(({_advancement}->id), {_display}, {_parent}, ({_advancement}->max_progress)))
+
+# Builds and registers an AdvancementTab from a struct.
+function uaapi_register_tab(tab: AdvancementTab struct):
+    # Tab
+    if ({-uaapi::api}.isAdvancementTabRegistered({_tab}->id)) is true:
+        {-uaapi::api}.unregisterAdvancementTab({_tab}->id)
+    set {_tab} to fix_colors({_tab})
+    set {_advancementTab} to ({-uaapi::api}.createAdvancementTab({_tab}->id))
+    # Advancements
+    set {_root} to uaapi_build_root({_tab}->root, {_advancementTab})
+    for {_advancementStruct} in {_tab}->advancements:
+        set {_parent} to ({_advancements::%({_advancementStruct}->parent)%} ? {_root})
+        set {_advancements::%({_advancementStruct}->id)%} to uaapi_build_advancement({_advancementStruct}, {_parent})
+    # Register
+    set {_advancementSet} to (new HashSet(Set.of({_advancements::*})))
+    {_advancementTab}.registerAdvancements({_root}, {_advancementSet})
+
+# ----------------
+# Advancement CRUD
+# ----------------
+
+# Updates the advancement tabs for the specified players.
+function uaapi_update_tabs(players: players = all players):
+    for {_tab} in (...{-uaapi::api}.getTabs()):
+        {_tab}.showTab({_players::*})
+
+# Checks if a player has a specific advancement.
+function uaapi_has_advancement(player: offlineplayer, advancementId: string) :: boolean:
+    uaapi_is_playerdata_loaded({_player}) is true
+    return ({-uaapi::api}.getAdvancement({_advancementId}).isGranted({_player}) ? false)
+
+# Gets the progression of a specific advancement for a player.
+function uaapi_get_progress(player: offlineplayer, advancementId: string) :: integer:
+    uaapi_is_playerdata_loaded({_player}) is true
+    return ({-uaapi::api}.getAdvancement({_advancementId}).getProgression({_player}))
+
+# Sets the progression of a specific advancement for a player.
+function uaapi_set_progress(player: offlineplayer, advancementId: string, progression: integer):
+    uaapi_is_playerdata_loaded({_player}) is true
+    {-uaapi::api}.getAdvancement({_advancementId}).setProgression({_player}, {_progression})
+
+# Increments the progression of a specific advancement for a player by a specified amount.
+function uaapi_increment_progress(player: offlineplayer, advancementId: string, amount: integer):
+    uaapi_is_playerdata_loaded({_player}) is true
+    {-uaapi::api}.getAdvancement({_advancementId}).incrementProgression({_player}, {_amount})
+
+# Gets the maximum progression of a specific advancement.
+function uaapi_get_max_progress(advancementId: string) :: integer:
+    return ({-uaapi::api}.getAdvancement({_advancementId}).getMaxProgression())
+
+# Gets all custom advancement IDs.
+function uaapi_get_custom_advancements(include_roots: boolean = false) :: strings:
+    if {_include_roots} is true:
+        set {_advancements::*} to (...{-uaapi::api}.getTabs() mapped with (...input.getAdvancements()))
+    else:
+        set {_advancements::*} to (...{-uaapi::api}.getTabs() mapped with (...input.getAdvancementsWithoutRoot()))
+    return ({_advancements::*} mapped with (input.getKey().toString()))
+
+# Gets a struct from a given advancement ID.
+function uaapi_get_advancement(advancementId: string) :: AdvancementStruct struct:
+    set {_advancement} to ({-uaapi::api}.getAdvancement({_advancementId}))
+    {_advancement} is set
+
+    set {_display} to {_advancement}.getDisplay()
+    set {_displayStruct} to AdvancementDisplay struct instance:
+        icon: {_display}.getIcon()
+        title: {_display}.getTitle()
+        frame: {_display}.getFrame()
+        showToast: {_display}.doesShowToast()
+        announceToChat: {_display}.doesAnnounceToChat()
+        x: {_display}.getX()
+        y: {_display}.getY()
+        description: (join ...{_display}.getDescription() by nl)
+    
+    set {_advancementStruct} to AdvancementStruct struct instance:
+        id: {_advancement}.getKey().toString()
+        display: {_displayStruct}
+        parent: {_advancement}.getParent().getKey().toString()
+        max_progress: {_advancement}.getMaxProgression()
+    return {_advancementStruct}
+
+# ------------------------------
+# Disabling vanilla advancements
+# ------------------------------
+
+# Disables all vanilla advancements.
+function uaapi_disable_vanilla_advancements():
+    {-uaapi::api}.disableVanillaAdvancements()
+
+# Disables all vanilla recipe advancements.
+function uaapi_disable_vanilla_recipe_advancements():
+    {-uaapi::api}.disableVanillaRecipeAdvancements()
+
+# -------------
+# Custom Toasts
+# -------------
+
+# Displays a custom toast to a player with the specified icon, title, and frame type (Frames can be accessed trough {-uaapi::frames}).
+function uaapi_display_custom_toast(player: player, icon: item, title: string, frame: object):
+    if {_frame} is not set:
+        send "&4[UAAPI] Invalid frame type while sending custom toast to %{_player}%! Valid frame types are: CHALLENGE, GOAL, TASK" to console
+        stop
+    {-uaapi::api}.displayCustomToast({_player}, {_icon}, {_title}, {_frame})
+
+# -------
+# Loading
+# -------
+
+# Checks if a player's advancement data is loaded.
+function uaapi_is_playerdata_loaded(player: offlineplayer) :: boolean:
+    return {-uaapi::api}.isLoaded({_player})
+
+# Loads a player's advancement data if it is not already loaded.
+function uaapi_load_playerdata(player: offlineplayer):
+    if uaapi_is_playerdata_loaded({_player}) is true:
+        stop
+
+    parse if is_above_version(3,0,0, or_equal: true) is true:
+        {-uaapi::api}.addLoadingRequest({_player})
+    else:
+        {-uaapi::api}.loadOfflinePlayer({_player})
+
+# Unloads a player's advancement data.
+function uaapi_unload_playerdata(player: offlineplayer):
+    parse if is_above_version(3,0,0, or_equal: true) is true:
+        {-uaapi::api}.removeLoadingRequest({_player})
+    else:
+        {-uaapi::api}.unloadOfflinePlayer({_player})
+
+# ----
+# Misc
+# ----
+# Fixes legacy colors for all advancements in the tab.
+local function fix_colors(tab: AdvancementTab struct) :: AdvancementTab struct:
+    set ({_tab}->root->display) to fix_display_color(({_tab}->root->display))
+    for {_advancement} in ({_tab}->advancements):
+        set ({_advancement}->display) to fix_display_color(({_advancement}->display))
+    return {_tab}
+
+# Fixes legacy colors for an AdvancementDisplay struct.
+local function fix_display_color(display: AdvancementDisplay struct) :: AdvancementDisplay struct:
+    set ({_display}->title) to (formatted ({_display}->title))
+    set ({_display}->description) to (formatted ({_display}->description))
+    return {_display}

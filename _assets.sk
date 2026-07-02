@@ -1,0 +1,34 @@
+import:
+    com.fren_gor.ultimateAdvancementAPI.advancement.display.AdvancementFrameType
+
+struct AdvancementFrame:
+    const CHALLENGE: object = AdvancementFrameType.CHALLENGE
+    const GOAL: object = AdvancementFrameType.GOAL
+    const TASK: object = AdvancementFrameType.TASK
+
+struct AdvancementDisplay:
+    icon: itemtype
+    title: string
+    frame: object
+    showToast: boolean
+    announceToChat: boolean
+    x: number
+    y: number
+    description: string
+
+struct AdvancementRoot:
+    const id: string
+    display: AdvancementDisplay struct
+    texture: string
+    max_progress: number = 1
+
+struct AdvancementStruct:
+    const id: string
+    display: AdvancementDisplay struct
+    parent: string
+    max_progress: number = 1
+
+struct AdvancementTab:
+    const id: string
+    root: AdvancementRoot struct
+    advancements: AdvancementStruct structs
