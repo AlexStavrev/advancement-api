@@ -88,22 +88,22 @@ function uaapi_update_tabs(players: players = all players):
 # Checks if a player has a specific advancement.
 function uaapi_has_advancement(player: offlineplayer, advancementId: string) :: boolean:
     uaapi_is_playerdata_loaded({_player}) is true
-    return ({-uaapi::api}.getAdvancement({_advancementId}).isGranted({_player}) ? false)
+    return (try {-uaapi::api}.getAdvancement({_advancementId}).isGranted({_player}'s uuid) ? false)
 
 # Gets the progression of a specific advancement for a player.
 function uaapi_get_progress(player: offlineplayer, advancementId: string) :: integer:
     uaapi_is_playerdata_loaded({_player}) is true
-    return ({-uaapi::api}.getAdvancement({_advancementId}).getProgression({_player}))
+    return (try {-uaapi::api}.getAdvancement({_advancementId}).getProgression({_player}'s uuid))
 
 # Sets the progression of a specific advancement for a player.
 function uaapi_set_progress(player: offlineplayer, advancementId: string, progression: integer):
     uaapi_is_playerdata_loaded({_player}) is true
-    {-uaapi::api}.getAdvancement({_advancementId}).setProgression({_player}, {_progression})
+    try {-uaapi::api}.getAdvancement({_advancementId}).setProgression({_player}'s uuid, {_progression})
 
 # Increments the progression of a specific advancement for a player by a specified amount.
 function uaapi_increment_progress(player: offlineplayer, advancementId: string, amount: integer):
     uaapi_is_playerdata_loaded({_player}) is true
-    {-uaapi::api}.getAdvancement({_advancementId}).incrementProgression({_player}, {_amount})
+    try {-uaapi::api}.getAdvancement({_advancementId}).incrementProgression({_player}'s uuid, {_amount})
 
 # Gets the maximum progression of a specific advancement.
 function uaapi_get_max_progress(advancementId: string) :: integer:
@@ -169,6 +169,7 @@ function uaapi_display_custom_toast(player: player, icon: item, title: string, f
 
 # Checks if a player's advancement data is loaded.
 function uaapi_is_playerdata_loaded(player: offlineplayer) :: boolean:
+    {_player} is set
     return {-uaapi::api}.isLoaded({_player})
 
 # Loads a player's advancement data if it is not already loaded.
