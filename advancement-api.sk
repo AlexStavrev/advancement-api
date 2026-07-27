@@ -80,6 +80,19 @@ function uaapi_register_tab(tab: AdvancementTab struct):
 # Advancement CRUD
 # ----------------
 
+# Handle safely getting advancement
+local function get_advancement(id: string, event: event = {_}) :: object:
+    set {_advancement} to (try {-uaapi::api}.getAdvancement({_id}))
+    if last java error is set:
+        set {_error} to (last java error).getMessage()
+        if {_event} is instance of class "ch.njol.skript.lang.function.FunctionEvent":
+            set {_source} to {_event}.getFunction().getName() + "()"
+        else if {_event} is set:
+            set {_source} to "%{_event}%"
+        error({_error}, {_source})
+        stop
+    return {_advancement}
+
 # Updates the advancement tabs for the specified players.
 function uaapi_update_tabs(players: players = all players):
     for {_tab} in (...{-uaapi::api}.getTabs()):
@@ -88,26 +101,26 @@ function uaapi_update_tabs(players: players = all players):
 # Checks if a player has a specific advancement.
 function uaapi_has_advancement(player: offlineplayer, advancementId: string) :: boolean:
     uaapi_is_playerdata_loaded({_player}) is true
-    return (try {-uaapi::api}.getAdvancement({_advancementId}).isGranted({_player}'s uuid) ? false)
+    return (try get_advancement({_advancementId}, event).isGranted({_player}'s uuid) ? false)
 
 # Gets the progression of a specific advancement for a player.
 function uaapi_get_progress(player: offlineplayer, advancementId: string) :: integer:
     uaapi_is_playerdata_loaded({_player}) is true
-    return (try {-uaapi::api}.getAdvancement({_advancementId}).getProgression({_player}'s uuid))
+    return (try get_advancement({_advancementId}, event).getProgression({_player}'s uuid))
 
 # Sets the progression of a specific advancement for a player.
 function uaapi_set_progress(player: offlineplayer, advancementId: string, progression: integer):
     uaapi_is_playerdata_loaded({_player}) is true
-    try {-uaapi::api}.getAdvancement({_advancementId}).setProgression({_player}'s uuid, {_progression})
+    try get_advancement({_advancementId}, event).setProgression({_player}'s uuid, {_progression})
 
 # Increments the progression of a specific advancement for a player by a specified amount.
 function uaapi_increment_progress(player: offlineplayer, advancementId: string, amount: integer):
     uaapi_is_playerdata_loaded({_player}) is true
-    try {-uaapi::api}.getAdvancement({_advancementId}).incrementProgression({_player}'s uuid, {_amount})
+    try get_advancement({_advancementId}, event).incrementProgression({_player}'s uuid, {_amount})
 
 # Gets the maximum progression of a specific advancement.
 function uaapi_get_max_progress(advancementId: string) :: integer:
-    return ({-uaapi::api}.getAdvancement({_advancementId}).getMaxProgression())
+    return (get_advancement({_advancementId}, event).getMaxProgression())
 
 # Gets all custom advancement IDs.
 function uaapi_get_custom_advancements(include_roots: boolean = false) :: strings:
@@ -119,7 +132,7 @@ function uaapi_get_custom_advancements(include_roots: boolean = false) :: string
 
 # Gets a struct from a given advancement ID.
 function uaapi_get_advancement(advancementId: string) :: AdvancementStruct struct:
-    set {_advancement} to ({-uaapi::api}.getAdvancement({_advancementId}))
+    set {_advancement} to get_advancement({_advancementId}, event)
     {_advancement} is set
 
     set {_display} to {_advancement}.getDisplay()
@@ -159,7 +172,7 @@ function uaapi_disable_vanilla_recipe_advancements():
 # Displays a custom toast to a player with the specified icon, title, and frame type (Frames can be accessed trough {-uaapi::frames}).
 function uaapi_display_custom_toast(player: player, icon: item, title: string, frame: object):
     if {_frame} is not set:
-        send "&4[UAAPI] Invalid frame type while sending custom toast to %{_player}%! Valid frame types are: CHALLENGE, GOAL, TASK" to console
+        error("Invalid frame type while sending custom toast to %{_player}%! Valid frame types are: CHALLENGE, GOAL, TASK", "uaapi_display_custom_toast()")
         stop
     {-uaapi::api}.displayCustomToast({_player}, {_icon}, {_title}, {_frame})
 
@@ -169,11 +182,16 @@ function uaapi_display_custom_toast(player: player, icon: item, title: string, f
 
 # Checks if a player's advancement data is loaded.
 function uaapi_is_playerdata_loaded(player: offlineplayer) :: boolean:
-    {_player} is set
+    if {_player} is not set:
+        error("Player can't be null.", "uaapi_is_playerdata_loaded()")
+        stop
     return {-uaapi::api}.isLoaded({_player})
 
 # Loads a player's advancement data if it is not already loaded.
 function uaapi_load_playerdata(player: offlineplayer):
+    if {_player} is not set:
+        error("Player can't be null.", "uaapi_load_playerdata()")
+        stop
     if uaapi_is_playerdata_loaded({_player}) is true:
         stop
 
@@ -184,6 +202,9 @@ function uaapi_load_playerdata(player: offlineplayer):
 
 # Unloads a player's advancement data.
 function uaapi_unload_playerdata(player: offlineplayer):
+    if {_player} is not set:
+        error("Player can't be null.", "uaapi_unload_playerdata()")
+        stop
     parse if is_above_version(3,0,0, or_equal: true) is true:
         {-uaapi::api}.removeLoadingRequest({_player})
     else:
@@ -204,3 +225,21 @@ local function fix_display_color(display: AdvancementDisplay struct) :: Advancem
     set ({_display}->title) to (formatted ({_display}->title))
     set ({_display}->description) to (formatted ({_display}->description))
     return {_display}
+
+# Shows an error to all ops and console
+local function error(message: string, source: string = {_}):
+    set {_plainText} to "Message: `" + {_message} + "`"
+    if {_source} is set:
+        set {_plainText} to {_plainText} + " in %{_source}%"
+    set {_dashCount} to length of {_plainText} + 2
+    set {_horizontalLine} to "─" repeated {_dashCount} times
+
+    set {_message_console::0} to "⚠️  <gradient:#EF4444:#F97316>advancement-api Error:</gradient>"
+    set {_message_console::1} to "<gradient:#EF4444:#F97316>╭%{_horizontalLine}%╮</gradient>"
+    set {_message_console::2} to "<gradient:#EF4444:#F97316>│ %{_plainText}% │</gradient>"
+    set {_message_console::3} to "<gradient:#EF4444:#F97316>╰%{_horizontalLine}%╯</gradient>"
+    send (join {_message_console::*} by nl) to console
+
+    set {_message::0} to "<gradient:#EF4444:#F97316>⚠ advancement-api Error:</gradient>"
+    set {_message::1} to "<gradient:#EF4444:#F97316>• %{_plainText}%</gradient>"
+    send (join {_message::*} by nl) to all ops
