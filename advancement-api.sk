@@ -1,3 +1,20 @@
+###
+# advancement-api
+#
+# An API hook for UltimateAdvancementAPI, allowing developers to build, 
+# register, and manage custom advancements and progression via Skript.
+#
+# Requires:
+# - Skript
+# - skript-reflect
+# - oopsk
+# - UltimateAdvancementAPI
+#
+# author: WrexBG & Skript Shack (https://discord.gg/5Dr4XR5Znj)
+# version: 1.0.0
+# license: Unlicense (Public Domain)
+###
+
 import:
     com.fren_gor.ultimateAdvancementAPI.events.advancement.AdvancementProgressionUpdateEvent
     com.fren_gor.ultimateAdvancementAPI.advancement.display.AdvancementDisplay
