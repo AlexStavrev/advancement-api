@@ -25,10 +25,15 @@ import:
     java.util.HashSet
     java.util.Set
 
+preimport:
+    me.advancementapi.HiddenAdvancement
+    me.advancementapi.ParentGrantedAdvancement
+
 # Initialize variables and handle automatic loading of the tabs on player join.
 on init:
     set {-uaapi::api} to (UltimateAdvancementAPI.getInstance((instance of plugin "Skript")))
     set {-uaapi::frames} to (AdvancementFrame struct instance)
+    set {-uaapi::visibilities} to (AdvancementVisibility struct instance)
 
 on join:
     uaapi_update_tabs(player)
@@ -75,7 +80,13 @@ local function uaapi_build_root(root: AdvancementRoot struct, advancementTab: ob
 # Builds a BaseAdvancement instance from a struct.
 local function uaapi_build_advancement(advancement: AdvancementStruct struct, parent: object) :: object:
     set {_display} to uaapi_build_display({_advancement}->display)
-    return (new BaseAdvancement(({_advancement}->id), {_display}, {_parent}, ({_advancement}->max_progress)))
+
+    if ({_advancement}->visibility) is {-uaapi::visibilities}->HIDDEN:
+        return (new HiddenAdvancement(({_advancement}->id), {_display}, {_parent}, ({_advancement}->max_progress)))
+    else if ({_advancement}->visibility) is {-uaapi::visibilities}->PARENT_GRANTED:
+        return (new ParentGrantedAdvancement(({_advancement}->id), {_display}, {_parent}, ({_advancement}->max_progress)))
+    else:
+        return (new BaseAdvancement(({_advancement}->id), {_display}, {_parent}, ({_advancement}->max_progress)))
 
 # Builds and registers an AdvancementTab from a struct.
 function uaapi_register_tab(tab: AdvancementTab struct):

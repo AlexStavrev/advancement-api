@@ -11,6 +11,7 @@ An API hook for [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadv
 * [skript-reflect](https://github.com/SkriptLang/skript-reflect)
 * [oopsk](https://github.com/sovdeeth/oopsk)
 * [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadvancementapi)
+* [Hippo](https://github.com/Pesekjak/Hippo)
 
 ### Tested On
 
@@ -19,6 +20,7 @@ Skript Version: 2.15.3 \
 [skript-reflect](https://github.com/SkriptLang/skript-reflect): v2.6.3 \
 [oopsk](https://github.com/sovdeeth/oopsk): v1.0-beta2 \
 [UltimateAdvancementAPI](https://modrinth.com/plugin/ultimateadvancementapi): 2.8.0
+[Hippo](https://github.com/Pesekjak/Hippo): 1.3.1
 
 ## Features
 
@@ -27,6 +29,7 @@ Register tabs of advancements easily with a single function call.
 
 * **Struct Schemas:** Uses [oopsk](https://github.com/sovdeeth/oopsk) structs to make creating advancements easy (`AdvancementTab`, `AdvancementRoot`, `AdvancementStruct`, and `AdvancementDisplay`).
 * **Frame Typings:** Frames can be used like this: `{-uaapi::frames}->CHALLENGE`, `GOAL`, or `TASK`.
+* **Visibilities:** Frames can be used like this: `{-uaapi::visibilities}->DEFAULT`, `HIDDEN`, or `PARENT_GRANTED`. Hidden will only show when its completed, parent granted will only show once its parent is completed.
 * **Registration Function:** 
   * `uaapi_register_tab(tab: AdvancementTab struct)` — Automatically handles the tab and parent-child advancement creation from your struct layout. (Examples in the next section)
 
@@ -114,6 +117,7 @@ on load:
         id: "example_advancement_2"
         display: {_display}
         parent: "example_advancement"
+        visibility: {-uaapi::visibilities}->PARENT_GRANTED # visibility example
 
     # ...
 

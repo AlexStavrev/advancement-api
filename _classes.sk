@@ -1,0 +1,27 @@
+import:
+    com.fren_gor.ultimateAdvancementAPI.advancement.Advancement
+    com.fren_gor.ultimateAdvancementAPI.advancement.BaseAdvancement
+    com.fren_gor.ultimateAdvancementAPI.advancement.display.AdvancementDisplay
+
+    com.fren_gor.ultimateAdvancementAPI.visibilities.HiddenVisibility
+    com.fren_gor.ultimateAdvancementAPI.visibilities.ParentGrantedVisibility
+
+    java.lang.String
+
+preimport:
+    me.advancementapi.HiddenAdvancement
+    me.advancementapi.ParentGrantedAdvancement
+
+public class HiddenAdvancement extends BaseAdvancement implements HiddenVisibility:
+    public HiddenAdvancement(String key, AdvancementDisplay display, Advancement parent):
+        super[String, AdvancementDisplay, Advancement]({_key}, {_display}, {_parent})
+
+    public HiddenAdvancement(String key, AdvancementDisplay display, Advancement parent, int maxProgression):
+        super[String, AdvancementDisplay, Advancement, int]({_key}, {_display}, {_parent}, {_maxProgression})
+
+public class ParentGrantedAdvancement extends BaseAdvancement implements ParentGrantedVisibility:
+    public ParentGrantedAdvancement(String key, AdvancementDisplay display, Advancement parent):
+        super[String, AdvancementDisplay, Advancement]({_key}, {_display}, {_parent})
+
+    public ParentGrantedAdvancement(String key, AdvancementDisplay display, Advancement parent, int maxProgression):
+        super[String, AdvancementDisplay, Advancement, int]({_key}, {_display}, {_parent}, {_maxProgression})

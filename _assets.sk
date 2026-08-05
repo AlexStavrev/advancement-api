@@ -6,6 +6,11 @@ struct AdvancementFrame:
     const GOAL: object = AdvancementFrameType.GOAL
     const TASK: object = AdvancementFrameType.TASK
 
+struct AdvancementVisibility:
+    const DEFAULT: string = "default"
+    const HIDDEN: string = "hidden"
+    const PARENT_GRANTED: string = "parent_granted"
+
 struct AdvancementDisplay:
     icon: itemtype
     title: string
@@ -27,6 +32,7 @@ struct AdvancementStruct:
     display: AdvancementDisplay struct
     parent: string
     max_progress: number = 1
+    visibility: string = "default"
 
 struct AdvancementTab:
     const id: string
